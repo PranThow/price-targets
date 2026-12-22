@@ -29,7 +29,7 @@ export function WatchSearch({
   const [query, setQuery] = useState("");
   // Wait for a pause in typing so each keystroke doesn't hit the provider.
   useEffect(() => {
-    const timer = setTimeout(() => setQuery(text.trim()), 300);
+    const timer = setTimeout(() => setQuery(text.trim().toUpperCase()), 300);
     return () => clearTimeout(timer);
   }, [text]);
 
