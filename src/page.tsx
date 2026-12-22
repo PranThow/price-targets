@@ -3,6 +3,7 @@ import {
   AnimatedToggleGroup,
   Button,
   Card,
+  Icons,
   Page,
   PageContent,
   PageHeader,
@@ -15,10 +16,12 @@ import {
 import { type ReactNode, useState } from "react";
 import { buyGiveUp, buyLevels, buyStatus } from "./buy";
 import { BuyEditor } from "./buy-editor";
-import { type Position, useLastMode, usePositions } from "./data";
+import { type Position, useAddWatch, useLastMode, usePositions } from "./data";
 import { Editor } from "./editor";
 import { exitPrice, levels, percentDigits, status } from "./plan";
 import { Track } from "./track";
+import { WatchSearch } from "./watch-search";
+import { pendingId } from "./watch";
 
 const ROW =
   "hover:bg-muted/50 focus-visible:ring-ring border-border/60 flex w-full cursor-pointer items-start gap-2.5 px-3 py-3.5 text-start transition-colors outline-none not-first:border-t focus-visible:ring-2 focus-visible:ring-inset";
@@ -34,6 +37,8 @@ export function SellTargetsPage({ ctx }: { ctx: AddonContext }) {
   const lastMode = useLastMode(ctx);
   const [side, setSide] = useState<Side>("sell");
   const [editing, setEditing] = useState<{ side: Side; id: string }>();
+  const [searching, setSearching] = useState(false);
+  const addWatch = useAddWatch(ctx);
   const editingPosition = positions?.find((p) => p.id === editing?.id);
 
   // Each side sorts into the same three sections: act now, closest first, not set yet.
@@ -41,6 +46,8 @@ export function SellTargetsPage({ ctx }: { ctx: AddonContext }) {
   const waiting: { position: Position; gap: number }[] = [];
   const unplanned: Position[] = [];
   for (const position of positions ?? []) {
+    // Searched stocks only have buy targets, so they stay off the sell list.
+    if (side === "sell" && position.watching) continue;
     if (side === "sell") {
       if (!position.plan) {
         unplanned.push(position);
@@ -103,12 +110,30 @@ export function SellTargetsPage({ ctx }: { ctx: AddonContext }) {
           </Card>
         ) : (
           <>
+            {side === "buy" && (
+              <Button variant="outline" className="w-full" onClick={() => setSearching(true)}>
+                <Icons.Plus className="size-4" />
+                Find a stock to set a buy target on
+              </Button>
+            )}
             <Section title={side === "sell" ? "Time to act" : "Time to buy"}>{act.map(row)}</Section>
             <Section title="Closest first">{waiting.map((w) => row(w.position))}</Section>
             <Section title="No target yet">{unplanned.map(row)}</Section>
           </>
         )}
       </PageContent>
+      {searching && (
+        <WatchSearch
+          ctx={ctx}
+          onClose={() => setSearching(false)}
+          onPick={(item, result) => {
+            const id = result.isExisting && result.existingAssetId ? result.existingAssetId : pendingId(item);
+            setSearching(false);
+            setSide("buy");
+            void addWatch.mutateAsync(item).then(() => setEditing({ side: "buy", id }));
+          }}
+        />
+      )}
       {editingPosition && editing?.side === "sell" && (
         <Editor
           key={`sell-${editingPosition.id}`}
@@ -229,7 +254,7 @@ function BuyRowText({ position }: { position: Position }) {
         end = null;
         break;
       case "unpriced":
-        line = "Waiting for a market price";
+        line = position.watching && !position.tracked ? "Not in Wealthfolio yet, so no price" : "Waiting for a market price";
         end = null;
     }
   }

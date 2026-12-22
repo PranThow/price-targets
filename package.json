@@ -7,7 +7,7 @@
   "license": "MIT",
   "scripts": {
     "type-check": "tsc --noEmit",
-    "test": "node src/plan.test.ts && node src/buy.test.ts",
+    "test": "node src/plan.test.ts && node src/buy.test.ts && node src/watch.test.ts",
     "build": "vite build",
     "bundle": "npm run type-check && npm test && npm run build && node pack.mjs"
   },

@@ -3,6 +3,7 @@ import type { AddonContext, Holding } from "@wealthfolio/addon-sdk";
 import { useEffect } from "react";
 import { type BuyPlan, parseBuyPlan } from "./buy";
 import { parsePlan, type Plan } from "./plan";
+import { parseWatchList, pendingId, sameWatch, type WatchItem } from "./watch";
 
 export interface Position {
   id: string;
@@ -16,10 +17,17 @@ export interface Position {
   unit: number;
   plan: Plan | null;
   buy: BuyPlan | null;
+  /** Searched, not held: the buy target is set before the stock is in Wealthfolio. */
+  watching: boolean;
+  /** The stock is in Wealthfolio, so it has a price, but you don't hold any. */
+  tracked: boolean;
+  /** The search result a watched stock came from, to stop watching it. */
+  watch?: WatchItem;
 }
 
 const POSITIONS = ["sell-targets", "positions"];
 const MODE = ["sell-targets", "mode"];
+const WATCH_KEY = "watch";
 // One key per holding, so edits to different stocks on two devices never collide when they sync.
 const planKey = (assetId: string) => `plan.${assetId}`;
 // Buy targets have their own keys, so sell plans saved before they existed still load unchanged.
@@ -44,6 +52,68 @@ function toPosition(h: Holding, plan: Plan | null, buy: BuyPlan | null): Positio
     unit,
     plan,
     buy,
+    watching: false,
+    tracked: true,
+  };
+}
+
+/** Last recorded close for an asset Wealthfolio already tracks. */
+async function lastClose(ctx: AddonContext, assetId: string): Promise<number | undefined> {
+  const quotes = await ctx.api.quotes.getHistory(assetId);
+  if (!quotes.length) return undefined;
+  return quotes.reduce((latest, q) => (q.timestamp > latest.timestamp ? q : latest)).close;
+}
+
+/** Moves a buy plan from a pending key to the asset's key, once the asset exists. Never overwrites. */
+async function adoptPlan(ctx: AddonContext, from: string, to: string) {
+  if (from === to) return;
+  const old = await ctx.api.storage.get(buyKey(from));
+  if (!old || (await ctx.api.storage.get(buyKey(to)))) return;
+  await ctx.api.storage.set(buyKey(to), old);
+  await ctx.api.storage.delete(buyKey(from));
+}
+
+/**
+ * A searched stock, priced if Wealthfolio already tracks it. Returns null when it is
+ * already a holding, since that row is shown with the holdings.
+ */
+async function resolveWatch(ctx: AddonContext, item: WatchItem, heldIds: Set<string>): Promise<Position | null> {
+  let assetId: string | undefined;
+  let currency = item.currency ?? "USD";
+  let price: number | undefined;
+  try {
+    const hits = await ctx.api.market.searchTicker(item.symbol);
+    const hit =
+      hits.find((h) => h.symbol === item.symbol && (h.exchangeMic ?? "") === (item.exchangeMic ?? "")) ??
+      hits.find((h) => h.symbol === item.symbol);
+    if (hit?.currency) currency = hit.currency;
+    if (hit?.isExisting && hit.existingAssetId) assetId = hit.existingAssetId;
+  } catch {
+    // Offline or provider down: keep the row, without a price.
+  }
+  const id = assetId ?? pendingId(item);
+  await adoptPlan(ctx, pendingId(item), id);
+  if (assetId && heldIds.has(assetId)) return null;
+  if (assetId) {
+    try {
+      price = await lastClose(ctx, assetId);
+    } catch {
+      // No quotes yet: the row still shows its target.
+    }
+  }
+  return {
+    id,
+    symbol: item.symbol,
+    name: item.name,
+    currency,
+    shares: 0,
+    price,
+    unit: 1,
+    plan: null,
+    buy: parseBuyPlan(await ctx.api.storage.get(buyKey(id))),
+    watching: true,
+    tracked: !!assetId,
+    watch: item,
   };
 }
 
@@ -70,7 +140,12 @@ export function usePositions(ctx: AddonContext) {
           return toPosition(h, parsePlan(plan), parseBuyPlan(buy));
         }),
       );
-      return positions.sort((a, b) => a.symbol.localeCompare(b.symbol));
+      const heldIds = new Set(positions.map((p) => p.id));
+      const watch = parseWatchList(await ctx.api.storage.get(WATCH_KEY));
+      const watching = (await Promise.all(watch.map((item) => resolveWatch(ctx, item, heldIds)))).filter(
+        (p): p is Position => p !== null,
+      );
+      return [...positions, ...watching].sort((a, b) => a.symbol.localeCompare(b.symbol));
     },
   });
 }
@@ -81,6 +156,32 @@ export const useLastMode = (ctx: AddonContext) =>
     queryKey: MODE,
     queryFn: async (): Promise<Plan["mode"]> => ((await ctx.api.storage.get("mode")) === "steps" ? "steps" : "single"),
   }).data ?? "single";
+
+export function useAddWatch(ctx: AddonContext) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (item: WatchItem) => {
+      const list = parseWatchList(await ctx.api.storage.get(WATCH_KEY));
+      if (list.some((w) => sameWatch(w, item))) return;
+      await ctx.api.storage.set(WATCH_KEY, JSON.stringify([...list, item]));
+    },
+    onSuccess: () => client.invalidateQueries({ queryKey: POSITIONS }),
+    onError: () => ctx.api.toast.error("That stock couldn't be added. Try again."),
+  });
+}
+
+export function useRemoveWatch(ctx: AddonContext) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ item, id }: { item: WatchItem; id: string }) => {
+      const list = parseWatchList(await ctx.api.storage.get(WATCH_KEY));
+      await ctx.api.storage.set(WATCH_KEY, JSON.stringify(list.filter((w) => !sameWatch(w, item))));
+      await ctx.api.storage.delete(buyKey(id));
+    },
+    onSuccess: () => client.invalidateQueries({ queryKey: POSITIONS }),
+    onError: () => ctx.api.toast.error("Couldn't stop watching that stock. Try again."),
+  });
+}
 
 export function useSaveBuyPlan(ctx: AddonContext) {
   const client = useQueryClient();

@@ -16,7 +16,7 @@ import {
 } from "@wealthfolio/ui";
 import { useState } from "react";
 import { type BuyPlan, type BuyStep, buyFinalize, buyLevels, buyProblem } from "./buy";
-import { type Position, useSaveBuyPlan } from "./data";
+import { type Position, useRemoveWatch, useSaveBuyPlan } from "./data";
 import { percentDigits } from "./plan";
 import { Track } from "./track";
 
@@ -30,12 +30,13 @@ interface BuyEditorProps {
 }
 
 export function BuyEditor({ ctx, position, onClose }: BuyEditorProps) {
-  const { symbol, name, currency, shares, price, avgCost, unit, buy: saved } = position;
+  const { symbol, name, currency, shares, price, avgCost, unit, buy: saved, watch, watching, tracked } = position;
   const isMobile = useIsMobile();
   const { formatPrice, formatAmount } = useAmountFormatting();
   const { formatPercent: formatRatio, formatQuantity } = useNumberFormatting();
   const formatPercent = (ratio: number) => formatRatio(ratio, percentDigits(ratio));
   const save = useSaveBuyPlan(ctx);
+  const removeWatch = useRemoveWatch(ctx);
   const [initial] = useState<BuyPlan>(() => saved ?? { steps: [newStep(10)] });
   const [draft, setDraft] = useState(initial);
   const [showProblem, setShowProblem] = useState(false);
@@ -94,6 +95,12 @@ export function BuyEditor({ ctx, position, onClose }: BuyEditorProps) {
             <Fact label="Average cost" value={avgCost ? formatPrice(avgCost, currency) : "—"} />
             <Fact label="Shares" value={formatQuantity(shares)} />
           </dl>
+          {watching && !tracked && (
+            <p className="text-muted-foreground rounded-xl border p-3 text-sm">
+              {symbol} isn't in Wealthfolio yet, so there's no price to compare against. Your target is saved and
+              starts working once the stock is added.
+            </p>
+          )}
 
           <div className="space-y-3">
             <ul className="divide-border divide-y rounded-2xl border">
@@ -192,17 +199,34 @@ export function BuyEditor({ ctx, position, onClose }: BuyEditorProps) {
           />
 
           <div className="flex justify-between gap-2">
-            <Button
-              variant="ghost"
-              className="-ms-3"
-              // Leaving would drop unsaved prices.
-              disabled={dirty}
-              onClick={() => void ctx.api.navigation.navigate(`/holdings/${encodeURIComponent(position.id)}`)}
-            >
-              View holding
-              <Icons.ArrowRight className="size-4 rtl:rotate-180" />
-            </Button>
-            {saved && (
+            {!watching ? (
+              <Button
+                variant="ghost"
+                className="-ms-3"
+                // Leaving would drop unsaved prices.
+                disabled={dirty}
+                onClick={() => void ctx.api.navigation.navigate(`/holdings/${encodeURIComponent(position.id)}`)}
+              >
+                View holding
+                <Icons.ArrowRight className="size-4 rtl:rotate-180" />
+              </Button>
+            ) : (
+              <span />
+            )}
+            {watch && (
+              <Button
+                variant="ghost"
+                className="text-muted-foreground -me-3"
+                disabled={removeWatch.isPending}
+                onClick={() => {
+                  removeWatch.mutate({ item: watch, id: position.id });
+                  onClose();
+                }}
+              >
+                Stop watching
+              </Button>
+            )}
+            {saved && !watch && (
               <Button
                 variant="ghost"
                 className="text-destructive -me-3"

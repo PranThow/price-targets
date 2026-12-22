@@ -9,10 +9,20 @@
   "minWealthfolioVersion": "3.14.0",
   "enabled": true,
   "contributes": {
-    "routes": [{ "id": "sell-targets" }],
+    "routes": [
+      {
+        "id": "sell-targets"
+      }
+    ],
     "links": {
       "sidebar": [
-        { "id": "sell-targets", "route": "sell-targets", "label": "Targets", "icon": "target", "order": 100 }
+        {
+          "id": "sell-targets",
+          "route": "sell-targets",
+          "label": "Targets",
+          "icon": "target",
+          "order": 100
+        }
       ]
     }
   },
@@ -25,15 +35,42 @@
   "permissions": [
     {
       "category": "portfolio",
-      "functions": ["getHoldings"],
+      "functions": [
+        "getHoldings"
+      ],
       "purpose": "List your holdings with their price, shares and cost"
     },
     {
       "category": "events",
-      "functions": ["onUpdateComplete"],
+      "functions": [
+        "onUpdateComplete"
+      ],
       "purpose": "Refresh when prices update"
+    },
+    {
+      "category": "market-data",
+      "functions": [
+        "searchTicker"
+      ],
+      "purpose": "Search stocks to set buy targets on, including ones you don't hold yet"
+    },
+    {
+      "category": "quotes",
+      "functions": [
+        "getHistory"
+      ],
+      "purpose": "Read the latest price of stocks you track in Wealthfolio, for buy targets"
     }
   ],
-  "keywords": ["wealthfolio", "addon", "buy", "sell", "target", "entry", "exit"],
+  "keywords": [
+    "wealthfolio",
+    "addon",
+    "buy",
+    "sell",
+    "target",
+    "entry",
+    "exit",
+    "watchlist"
+  ],
   "license": "MIT"
 }
