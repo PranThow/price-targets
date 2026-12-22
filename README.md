@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="assets/icon.svg" alt="Price Targets icon" width="112">
+
 # Price Targets
 
 **Decide your prices before the market decides for you.**

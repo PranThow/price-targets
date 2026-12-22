@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Price Targets">
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#14B8A6"/>
+      <stop offset="1" stop-color="#0B4F4A"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.28" cy="0.18" r="0.85">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#tile)"/>
+  <rect width="512" height="512" rx="112" fill="url(#glow)"/>
+  <g fill="none" stroke="#FFFFFF" stroke-width="28" stroke-opacity="0.95">
+    <circle cx="256" cy="262" r="150"/>
+    <circle cx="256" cy="262" r="92"/>
+  </g>
+  <g fill="none" stroke="#FCD34D" stroke-width="26" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M118 394 L250 262"/>
+    <path d="M118 394 V322 M118 394 H190"/>
+  </g>
+  <circle cx="256" cy="262" r="30" fill="#FCD34D"/>
+</svg>
