@@ -1,8 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Price Targets">
   <rect width="512" height="512" rx="112" fill="#16181C"/>
-  <rect x="88" y="244" width="336" height="24" rx="12" fill="#3A3F48"/>
-  <rect x="150" y="196" width="22" height="120" rx="11" fill="#4ADE80"/>
-  <rect x="340" y="196" width="22" height="120" rx="11" fill="#F5B942"/>
-  <circle cx="256" cy="256" r="46" fill="#F4F5F7"/>
-  <circle cx="256" cy="256" r="46" fill="none" stroke="#16181C" stroke-width="10" stroke-opacity="0.35"/>
+  <line x1="96" y1="172" x2="416" y2="172" stroke="#F5B942" stroke-width="18" stroke-linecap="round" stroke-dasharray="26 22"/>
+  <line x1="96" y1="356" x2="416" y2="356" stroke="#4ADE80" stroke-width="18" stroke-linecap="round" stroke-dasharray="26 22"/>
+  <polyline points="112,330 178,290 232,318 296,246 352,262 402,172" fill="none" stroke="#F4F5F7" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="402" cy="172" r="30" fill="#F4F5F7"/>
 </svg>
