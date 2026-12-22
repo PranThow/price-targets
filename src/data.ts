@@ -117,6 +117,23 @@ async function resolveWatch(ctx: AddonContext, item: WatchItem, heldIds: Set<str
   };
 }
 
+/** A watched stock whose lookup failed: still listed, so it can be edited or stopped. */
+function unresolvedWatch(item: WatchItem): Position {
+  return {
+    id: pendingId(item),
+    symbol: item.symbol,
+    name: item.name,
+    currency: item.currency ?? "USD",
+    shares: 0,
+    unit: 1,
+    plan: null,
+    buy: null,
+    watching: true,
+    tracked: false,
+    watch: item,
+  };
+}
+
 export function usePositions(ctx: AddonContext) {
   const client = useQueryClient();
   useEffect(() => {
@@ -149,7 +166,14 @@ export function usePositions(ctx: AddonContext) {
         watch = [];
       }
       const watching = (
-        await Promise.all(watch.map((item) => resolveWatch(ctx, item, heldIds).catch(() => null)))
+        await Promise.all(
+          watch.map((item) =>
+            resolveWatch(ctx, item, heldIds).catch((error: unknown) => {
+              console.error("Price Targets: could not load watched stock", item, error);
+              return unresolvedWatch(item);
+            }),
+          ),
+        )
       ).filter((p): p is Position => p !== null);
       return [...positions, ...watching].sort((a, b) => a.symbol.localeCompare(b.symbol));
     },
