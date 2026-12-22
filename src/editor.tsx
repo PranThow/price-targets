@@ -248,7 +248,12 @@ export function Editor({ ctx, position, defaultMode, onClose }: EditorProps) {
                 />
               </label>
 
-              <Track plan={draft} price={price} avgCost={avgCost} />
+              <Track
+                marks={levels(draft).map((l) => ({ id: l.id, price: l.price, done: l.sold }))}
+                exit={exit}
+                price={price}
+                avgCost={avgCost}
+              />
               {outcome && (
                 <p className="text-muted-foreground text-center text-sm tabular-nums">
                   Left to sell: {outcome}

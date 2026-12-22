@@ -1,8 +1,8 @@
 {
   "id": "sell-targets",
-  "name": "Sell Targets",
-  "version": "1.0.0",
-  "description": "Plan the prices you want to sell your holdings at: one price, or in steps with a pull-out price.",
+  "name": "Price Targets",
+  "version": "1.1.0",
+  "description": "Plan the prices you want to buy and sell your holdings at: one price, or in steps with a pull-out or give-up price.",
   "author": "PranThow",
   "main": "dist/addon.js",
   "sdkVersion": "3.14.0",
@@ -12,7 +12,7 @@
     "routes": [{ "id": "sell-targets" }],
     "links": {
       "sidebar": [
-        { "id": "sell-targets", "route": "sell-targets", "label": "Sell Targets", "icon": "target", "order": 100 }
+        { "id": "sell-targets", "route": "sell-targets", "label": "Targets", "icon": "target", "order": 100 }
       ]
     }
   },
@@ -34,6 +34,6 @@
       "purpose": "Refresh when prices update"
     }
   ],
-  "keywords": ["wealthfolio", "addon", "sell", "target"],
+  "keywords": ["wealthfolio", "addon", "buy", "sell", "target", "entry", "exit"],
   "license": "MIT"
 }

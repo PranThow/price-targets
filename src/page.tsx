@@ -1,5 +1,6 @@
 import type { AddonContext } from "@wealthfolio/addon-sdk";
 import {
+  AnimatedToggleGroup,
   Button,
   Card,
   Page,
@@ -12,48 +13,84 @@ import {
   useNumberFormatting,
 } from "@wealthfolio/ui";
 import { type ReactNode, useState } from "react";
+import { buyGiveUp, buyLevels, buyStatus } from "./buy";
+import { BuyEditor } from "./buy-editor";
 import { type Position, useLastMode, usePositions } from "./data";
 import { Editor } from "./editor";
-import { percentDigits, status } from "./plan";
+import { exitPrice, levels, percentDigits, status } from "./plan";
 import { Track } from "./track";
 
 const ROW =
   "hover:bg-muted/50 focus-visible:ring-ring border-border/60 flex w-full cursor-pointer items-start gap-2.5 px-3 py-3.5 text-start transition-colors outline-none not-first:border-t focus-visible:ring-2 focus-visible:ring-inset";
 
+type Side = "sell" | "buy";
+const SIDES = [
+  { value: "sell" as const, label: "Sell" },
+  { value: "buy" as const, label: "Buy" },
+];
+
 export function SellTargetsPage({ ctx }: { ctx: AddonContext }) {
   const { data: positions, isError, refetch } = usePositions(ctx);
   const lastMode = useLastMode(ctx);
-  const [editingId, setEditingId] = useState<string>();
-  const editing = positions?.find((p) => p.id === editingId);
+  const [side, setSide] = useState<Side>("sell");
+  const [editing, setEditing] = useState<{ side: Side; id: string }>();
+  const editingPosition = positions?.find((p) => p.id === editing?.id);
 
+  // Each side sorts into the same three sections: act now, closest first, not set yet.
   const act: Position[] = [];
   const waiting: { position: Position; gap: number }[] = [];
   const unplanned: Position[] = [];
   for (const position of positions ?? []) {
-    if (!position.plan) {
-      unplanned.push(position);
-      continue;
+    if (side === "sell") {
+      if (!position.plan) {
+        unplanned.push(position);
+        continue;
+      }
+      const s = status(position.plan, position.price);
+      if (s.kind === "reached" || s.kind === "exit") act.push(position);
+      else waiting.push({ position, gap: "gap" in s ? Math.abs(s.gap) : Infinity });
+    } else {
+      if (!position.buy) {
+        unplanned.push(position);
+        continue;
+      }
+      const s = buyStatus(position.buy, position.price);
+      if (s.kind === "reached" || s.kind === "give-up") act.push(position);
+      else waiting.push({ position, gap: "gap" in s ? Math.abs(s.gap) : Infinity });
     }
-    const s = status(position.plan, position.price);
-    if (s.kind === "reached" || s.kind === "exit") act.push(position);
-    else waiting.push({ position, gap: "gap" in s ? Math.abs(s.gap) : Infinity });
   }
   waiting.sort((a, b) => a.gap - b.gap);
 
   const row = (position: Position) => (
-    <button key={position.id} type="button" className={ROW} onClick={() => setEditingId(position.id)}>
+    <button
+      key={position.id}
+      type="button"
+      className={ROW}
+      onClick={() => setEditing({ side, id: position.id })}
+    >
       <TickerAvatar symbol={position.symbol} className="size-8 shrink-0" />
-      <RowText position={position} />
+      {side === "sell" ? <SellRowText position={position} /> : <BuyRowText position={position} />}
     </button>
   );
 
   return (
     <Page>
-      <PageHeader heading="Sell targets" />
+      <PageHeader
+        heading="Targets"
+        actions={
+          <AnimatedToggleGroup
+            aria-label="Sell or buy targets"
+            items={SIDES}
+            value={side}
+            onValueChange={setSide}
+            size="sm"
+          />
+        }
+      />
       <PageContent>
         {isError ? (
           <Card className="space-y-3 p-4">
-            <p className="text-sm">Your holdings or saved sell plans couldn't be loaded.</p>
+            <p className="text-sm">Your holdings or saved targets couldn't be loaded.</p>
             <Button variant="outline" onClick={() => void refetch()}>
               Try again
             </Button>
@@ -66,19 +103,27 @@ export function SellTargetsPage({ ctx }: { ctx: AddonContext }) {
           </Card>
         ) : (
           <>
-            <Section title="Time to act">{act.map(row)}</Section>
+            <Section title={side === "sell" ? "Time to act" : "Time to buy"}>{act.map(row)}</Section>
             <Section title="Closest first">{waiting.map((w) => row(w.position))}</Section>
             <Section title="No target yet">{unplanned.map(row)}</Section>
           </>
         )}
       </PageContent>
-      {editing && (
+      {editingPosition && editing?.side === "sell" && (
         <Editor
-          key={editing.id}
+          key={`sell-${editingPosition.id}`}
           ctx={ctx}
-          position={editing}
+          position={editingPosition}
           defaultMode={lastMode}
-          onClose={() => setEditingId(undefined)}
+          onClose={() => setEditing(undefined)}
+        />
+      )}
+      {editingPosition && editing?.side === "buy" && (
+        <BuyEditor
+          key={`buy-${editingPosition.id}`}
+          ctx={ctx}
+          position={editingPosition}
+          onClose={() => setEditing(undefined)}
         />
       )}
     </Page>
@@ -95,12 +140,16 @@ function Section({ title, children }: { title: string; children: ReactNode[] }) 
   );
 }
 
+const usePercent = () => {
+  const { formatPercent: formatRatio } = useNumberFormatting();
+  return (ratio: number) => formatRatio(ratio, percentDigits(ratio));
+};
+
 // Prices and percentages only. The host does not tell addons when balances are
 // hidden, so share counts and amounts stay inside the editor.
-function RowText({ position }: { position: Position }) {
+function SellRowText({ position }: { position: Position }) {
   const { formatPrice } = useAmountFormatting();
-  const { formatPercent: formatRatio } = useNumberFormatting();
-  const formatPercent = (ratio: number) => formatRatio(ratio, percentDigits(ratio));
+  const formatPercent = usePercent();
   const { plan, price, currency } = position;
   const money = (value: number) => formatPrice(value, currency);
 
@@ -137,20 +186,91 @@ function RowText({ position }: { position: Position }) {
   }
 
   return (
+    <RowFrame position={position} line={line} end={end}>
+      {plan && (
+        <Track
+          marks={levels(plan).map((l) => ({ id: l.id, price: l.price, done: l.sold }))}
+          exit={exitPrice(plan)}
+          price={price}
+          avgCost={position.avgCost}
+        />
+      )}
+    </RowFrame>
+  );
+}
+
+function BuyRowText({ position }: { position: Position }) {
+  const { formatPrice } = useAmountFormatting();
+  const { formatQuantity } = useNumberFormatting();
+  const formatPercent = usePercent();
+  const { buy, price, currency } = position;
+  const money = (value: number) => formatPrice(value, currency);
+
+  let line = position.name ?? "";
+  let end: ReactNode = <span className="font-medium">Set target</span>;
+  if (buy) {
+    const s = buyStatus(buy, price);
+    switch (s.kind) {
+      case "waiting":
+        // Waiting means the price is still above the next buy, so the gap is how far it must fall.
+        line = `Buy ${formatQuantity(s.shares)} shares at ${money(s.price)}`;
+        end = <span className="text-muted-foreground">{formatPercent(s.gap)} to fall</span>;
+        break;
+      case "reached":
+        line = `Buy ${formatQuantity(s.shares)} shares, target was ${money(s.price)}`;
+        end = <Tag className="bg-gain-subtle text-gain-subtle-foreground">Buy now</Tag>;
+        break;
+      case "give-up":
+        line = `Stop buying above ${money(s.price)}`;
+        end = <Tag className="bg-loss-subtle text-loss-subtle-foreground">Give up</Tag>;
+        break;
+      case "done":
+        line = "Every buy done";
+        end = null;
+        break;
+      case "unpriced":
+        line = "Waiting for a market price";
+        end = null;
+    }
+  }
+
+  return (
+    <RowFrame position={position} line={line} end={end}>
+      {buy && (
+        <Track
+          marks={buyLevels(buy).map((l) => ({ id: l.id, price: l.price, done: l.bought }))}
+          exit={buyGiveUp(buy)}
+          price={price}
+        />
+      )}
+    </RowFrame>
+  );
+}
+
+function RowFrame({
+  position,
+  line,
+  end,
+  children,
+}: {
+  position: Position;
+  line: string;
+  end: ReactNode;
+  children: ReactNode;
+}) {
+  const { formatPrice } = useAmountFormatting();
+  const { price, currency } = position;
+  return (
     <div className="min-w-0 flex-1">
       <div className="flex items-center gap-2 text-sm font-medium">
         <span className="min-w-0 flex-1 truncate">{position.symbol}</span>
-        <span className="shrink-0 tabular-nums">{price ? money(price) : "—"}</span>
+        <span className="shrink-0 tabular-nums">{price ? formatPrice(price, currency) : "—"}</span>
       </div>
       <div className="mt-0.5 flex items-center gap-2 text-xs">
         <span className="text-muted-foreground min-w-0 flex-1 truncate tabular-nums">{line}</span>
         <span className="shrink-0 tabular-nums">{end}</span>
       </div>
-      {plan && (
-        <div className="mt-2.5">
-          <Track plan={plan} price={price} avgCost={position.avgCost} />
-        </div>
-      )}
+      {children && <div className="mt-2.5">{children}</div>}
     </div>
   );
 }
