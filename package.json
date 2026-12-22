@@ -1,0 +1,29 @@
+{
+  "name": "wealthfolio-sell-targets-addon",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Plan the prices you want to sell your holdings at.",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "type-check": "tsc --noEmit",
+    "test": "node src/plan.test.ts",
+    "build": "vite build",
+    "bundle": "npm run type-check && npm test && npm run build && node pack.mjs"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@tanstack/react-query": "^5.108.9",
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^5.2.0",
+    "@wealthfolio/addon-sdk": "^3.14.0",
+    "@wealthfolio/ui": "^3.14.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.8"
+  }
+}
