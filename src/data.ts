@@ -134,6 +134,17 @@ function unresolvedWatch(item: WatchItem): Position {
   };
 }
 
+/** The reason an action failed, in words, so the toast says what went wrong. */
+function reason(error: unknown): string {
+  if (error instanceof Error) return error.message || error.name;
+  if (typeof error === "string") return error;
+  try {
+    return JSON.stringify(error);
+  } catch {
+    return String(error);
+  }
+}
+
 export function usePositions(ctx: AddonContext) {
   const client = useQueryClient();
   useEffect(() => {
@@ -196,7 +207,7 @@ export function useAddWatch(ctx: AddonContext) {
       await ctx.api.storage.set(WATCH_KEY, JSON.stringify([...list, item]));
     },
     onSuccess: () => client.invalidateQueries({ queryKey: POSITIONS }),
-    onError: () => ctx.api.toast.error("That stock couldn't be added. Try again."),
+    onError: (error, item) => ctx.api.toast.error(`Couldn't add ${item.symbol} to your watch list: ${reason(error)}`),
   });
 }
 
@@ -210,7 +221,7 @@ export function useRemoveWatch(ctx: AddonContext) {
       if (await ctx.api.storage.get(buyKey(id))) await ctx.api.storage.delete(buyKey(id));
     },
     onSuccess: () => client.invalidateQueries({ queryKey: POSITIONS }),
-    onError: () => ctx.api.toast.error("Couldn't stop watching that stock. Try again."),
+    onError: (error, { item }) => ctx.api.toast.error(`Couldn't stop watching ${item.symbol}: ${reason(error)}`),
   });
 }
 
@@ -224,7 +235,7 @@ export function useSaveBuyPlan(ctx: AddonContext) {
     onSuccess: (_result, { id, plan }) => {
       client.setQueryData<Position[]>(POSITIONS, (all) => all?.map((p) => (p.id === id ? { ...p, buy: plan } : p)));
     },
-    onError: () => ctx.api.toast.error("Your buy target wasn't saved. Try again."),
+    onError: (error, { id }) => ctx.api.toast.error(`Your buy target for ${id} wasn't saved: ${reason(error)}`),
   });
 }
 
@@ -240,6 +251,6 @@ export function useSavePlan(ctx: AddonContext) {
       client.setQueryData<Position[]>(POSITIONS, (all) => all?.map((p) => (p.id === id ? { ...p, plan } : p)));
       if (plan) client.setQueryData(MODE, plan.mode);
     },
-    onError: () => ctx.api.toast.error("Your sell plan wasn't saved. Try again."),
+    onError: (error, { id }) => ctx.api.toast.error(`Your sell plan for ${id} wasn't saved: ${reason(error)}`),
   });
 }
