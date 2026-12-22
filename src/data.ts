@@ -141,10 +141,16 @@ export function usePositions(ctx: AddonContext) {
         }),
       );
       const heldIds = new Set(positions.map((p) => p.id));
-      const watch = parseWatchList(await ctx.api.storage.get(WATCH_KEY));
-      const watching = (await Promise.all(watch.map((item) => resolveWatch(ctx, item, heldIds)))).filter(
-        (p): p is Position => p !== null,
-      );
+      // The watch list is extra: if it can't be read or priced, holdings and sell plans still load.
+      let watch: WatchItem[] = [];
+      try {
+        watch = parseWatchList(await ctx.api.storage.get(WATCH_KEY));
+      } catch {
+        watch = [];
+      }
+      const watching = (
+        await Promise.all(watch.map((item) => resolveWatch(ctx, item, heldIds).catch(() => null)))
+      ).filter((p): p is Position => p !== null);
       return [...positions, ...watching].sort((a, b) => a.symbol.localeCompare(b.symbol));
     },
   });
