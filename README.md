@@ -1,25 +1,81 @@
-# Sell Targets
+<div align="center">
 
-A Wealthfolio addon for planning the prices you want to sell at.
+# Price Targets
 
-- **One price**: one big box, sell everything at that price.
-- **In steps**: sell 50% here, 25% there, plus a pull-out price for whatever is left.
+**Decide your prices before the market decides for you.**
 
-New plans open in whichever mode you saved last. Holdings that reached a target move to the top.
-Plans live in Wealthfolio's own database and sync to your paired devices with Wealthfolio Connect.
-Uninstalling the addon deletes them; updating it does not.
+Plan the price you want to **sell** at and the price you want to **buy** at, for every holding in [Wealthfolio](https://wealthfolio.app).
+
+[![Version](https://img.shields.io/badge/version-1.1.0-2f855a)](manifest.json)
+[![Wealthfolio](https://img.shields.io/badge/Wealthfolio-3.14%2B-1f6feb)](https://wealthfolio.app)
+![License: MIT](https://img.shields.io/badge/license-MIT-lightgrey)
+
+</div>
+
+## Why
+
+You already know what you'd sell at, and what you'd buy at, when you're calm.
+Price Targets writes those numbers down next to the holding, then tells you
+when the price gets there, so you act on the plan instead of the mood of the day.
+
+## Features
+
+|   | Sell targets | Buy targets |
+| - | ------------ | ----------- |
+| **One price** | Sell everything at one price | Buy a fixed number of shares at one price |
+| **In steps** | Sell 50% here, 25% there | Buy in tranches as the price falls |
+| **Safety net** | Pull-out price: sell what's left if it falls this far | Give-up price: stop buying if it climbs this far |
+| **Tracking** | Price bar shows where you are between every mark | Same bar, with bought steps greyed out |
+| **Notes** | Paste the research behind each plan | Same |
+
+- **Closest first.** Holdings sort by how near their next target is, and anything that reached a target jumps to **Time to act**.
+- **Quick prices.** Set a sell price from +10%, +25%, +50% or +100% of today's price.
+- **Cost in view.** See what a buy costs and what a sell returns, against your average cost.
+- **One screen, two sides.** Flip **Sell / Buy** at the top, like the Dashboard toggle.
+- **Synced.** Plans live in Wealthfolio's own database and sync to your paired devices with Wealthfolio Connect.
 
 ## Install
 
-Wealthfolio 3.14 or newer: Settings > Addons > + (install from file), pick `sell-targets-1.0.0.zip`.
-On a phone, save the zip to Files first. Pin the addon to put it in the bottom bar.
+Requires **Wealthfolio 3.14** or newer.
+
+1. Build `price-targets-1.1.0.zip` with the steps below, or use the zip from a release if one is posted.
+2. In Wealthfolio, open **Settings > Addons > +** and pick the zip.
+3. Pin the addon to put it in the bottom bar. On a phone, save the zip to Files first.
+
+Upgrading from **Sell Targets 1.0**? Install the new zip over it. Your sell plans
+stay where they are.
+
+## How it works
+
+- **Sell plans** and **buy plans** are separate per holding. Turning a sell plan
+  off never touches its buy plan, and the other way round.
+- Each plan is compared with the price Wealthfolio last recorded. Nothing is
+  sent anywhere; the addon only reads your holdings and their prices.
+- Steps fill in price order: the highest buy or the lowest sell goes first.
 
 ## Limits
 
-- Nothing alerts you while the addon is closed, and it never places orders.
+- Targets only cover **stocks you already hold**. Buy targets for stocks you
+  don't own yet need a watchlist, which is not here yet.
+- Nothing alerts you while Wealthfolio is closed, and the addon never places orders.
 - After a stock split, retype your prices.
+- Uninstalling the addon deletes its plans. Updating it does not.
 
 ## Build
 
-    npm install
-    npm run bundle
+```sh
+npm install
+npm run bundle      # type-check, test, build, and pack the zip
+```
+
+`npm test` runs the plan and buy-target logic checks. The zip lands next to
+`manifest.json`.
+
+## Contributing
+
+Issues and pull requests are welcome. Keep the logic in `src/plan.ts` and
+`src/buy.ts` pure so it stays covered by the plain Node checks in `src/*.test.ts`.
+
+## License
+
+MIT
