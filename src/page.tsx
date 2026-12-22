@@ -33,7 +33,7 @@ const SIDES = [
 ];
 
 export function SellTargetsPage({ ctx }: { ctx: AddonContext }) {
-  const { data: positions, isError, refetch } = usePositions(ctx);
+  const { data: positions, isError, error, refetch } = usePositions(ctx);
   const lastMode = useLastMode(ctx);
   const [side, setSide] = useState<Side>("sell");
   const [editing, setEditing] = useState<{ side: Side; id: string }>();
@@ -101,6 +101,20 @@ export function SellTargetsPage({ ctx }: { ctx: AddonContext }) {
             <Button variant="outline" onClick={() => void refetch()}>
               Try again
             </Button>
+            <details className="text-xs">
+              <summary className="text-muted-foreground cursor-pointer">Advanced: error details</summary>
+              <pre className="bg-muted mt-2 max-h-64 overflow-auto rounded-md p-2 font-mono break-all whitespace-pre-wrap">
+                {errorDetails(error)}
+              </pre>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="mt-2"
+                onClick={() => void navigator.clipboard?.writeText(errorDetails(error))}
+              >
+                Copy details
+              </Button>
+            </details>
           </Card>
         ) : !positions ? (
           <Skeleton className="h-64 w-full rounded-2xl" />
@@ -153,6 +167,16 @@ export function SellTargetsPage({ ctx }: { ctx: AddonContext }) {
       )}
     </Page>
   );
+}
+
+/** The error text, with its stack, for copying into a bug report. */
+function errorDetails(error: unknown): string {
+  if (error instanceof Error) return `${error.name}: ${error.message}\n${error.stack ?? ""}`;
+  try {
+    return JSON.stringify(error, null, 2) ?? String(error);
+  } catch {
+    return String(error);
+  }
 }
 
 function Section({ title, children }: { title: string; children: ReactNode[] }) {
