@@ -31,7 +31,8 @@ const WATCH_KEY = "watch";
 // One key per holding, so edits to different stocks on two devices never collide when they sync.
 const planKey = (assetId: string) => `plan.${assetId}`;
 // Buy targets have their own keys, so sell plans saved before they existed still load unchanged.
-const buyKey = (assetId: string) => `buy.${assetId}`;
+// The host only accepts [A-Za-z0-9_.:-] in keys, so a watched stock's "@" becomes "_".
+const buyKey = (assetId: string) => `buy.${assetId.replace(/[^A-Za-z0-9_.:-]/g, "_")}`;
 
 function toPosition(h: Holding, plan: Plan | null, buy: BuyPlan | null): Position {
   const price = h.price || undefined;
