@@ -206,7 +206,8 @@ export function useRemoveWatch(ctx: AddonContext) {
     mutationFn: async ({ item, id }: { item: WatchItem; id: string }) => {
       const list = parseWatchList(await ctx.api.storage.get(WATCH_KEY));
       await ctx.api.storage.set(WATCH_KEY, JSON.stringify(list.filter((w) => !sameWatch(w, item))));
-      await ctx.api.storage.delete(buyKey(id));
+      // Only delete a target that exists: deleting a missing key can fail, and it isn't needed.
+      if (await ctx.api.storage.get(buyKey(id))) await ctx.api.storage.delete(buyKey(id));
     },
     onSuccess: () => client.invalidateQueries({ queryKey: POSITIONS }),
     onError: () => ctx.api.toast.error("Couldn't stop watching that stock. Try again."),
