@@ -39,7 +39,7 @@ when the price gets there, so you act on the plan instead of the mood of the day
 
 Requires **Wealthfolio 3.14** or newer.
 
-1. Build `price-targets-1.1.0.zip` with the steps below, or use the zip from a release if one is posted.
+1. Download `sell-targets-1.1.0-int6.zip` from the [latest release](../../releases/latest), or build it with the steps below.
 2. In Wealthfolio, open **Settings > Addons > +** and pick the zip.
 3. Pin the addon to put it in the bottom bar. On a phone, save the zip to Files first.
 
