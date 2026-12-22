@@ -44,7 +44,8 @@ export function WatchSearch({
     <Sheet open onOpenChange={(open) => !open && onClose()}>
       <SheetContent
         side={isMobile ? "bottom" : "inline-end"}
-        className={isMobile ? "mx-1 max-h-[92%] rounded-t-4xl" : "sm:max-w-md"}
+        // Full screen on phones: a bottom sheet is what the keyboard pushes around.
+        className={isMobile ? "inset-0 h-dvh max-h-none w-full rounded-none" : "sm:max-w-md"}
       >
         <div className="space-y-4 px-5 pt-5 pe-16">
           <div>
@@ -54,11 +55,12 @@ export function WatchSearch({
             </SheetDescription>
           </div>
           <Input
-            autoFocus
+            // Opening the keyboard by itself is what shifts the screen on phones.
+            autoFocus={!isMobile}
             aria-label="Search stocks"
             placeholder="Ticker or company name"
             value={text}
-            onChange={(e) => setText(e.target.value)}
+            onChange={(e) => setText(e.target.value.toUpperCase())}
           />
         </div>
         <ul className="min-h-0 flex-1 space-y-1 overflow-y-auto px-3 py-4">
