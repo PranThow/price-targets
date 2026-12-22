@@ -32,6 +32,7 @@ when the price gets there, so you act on the plan instead of the mood of the day
 - **Quick prices.** Set a sell price from +10%, +25%, +50% or +100% of today's price.
 - **Cost in view.** See what a buy costs and what a sell returns, against your average cost.
 - **One screen, two sides.** Flip **Sell / Buy** at the top, like the Dashboard toggle.
+- **Find any stock.** Search listed stocks on the Buy side and set a target before you own them.
 - **Synced.** Plans live in Wealthfolio's own database and sync to your paired devices with Wealthfolio Connect.
 
 ## Install
@@ -55,8 +56,10 @@ stay where they are.
 
 ## Limits
 
-- Targets only cover **stocks you already hold**. Buy targets for stocks you
-  don't own yet need a watchlist, which is not here yet.
+- **Stocks you don't hold** get buy targets from search, but Wealthfolio can
+  only price stocks it already tracks. Until a new stock is added to Wealthfolio,
+  its target is saved and shown as "no price yet". Once it's there, the target
+  starts working on its own.
 - Nothing alerts you while Wealthfolio is closed, and the addon never places orders.
 - After a stock split, retype your prices.
 - Uninstalling the addon deletes its plans. Updating it does not.
